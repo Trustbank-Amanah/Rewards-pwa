@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import QRCode from 'qrcode';
 
 interface Props {
@@ -10,16 +11,21 @@ interface Props {
 
 export default function QRModal({ open, onClose }: Props) {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [token, setToken] = useState<string | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  async function generateQR() {
+  const generateQR = useCallback(async () => {
     setLoading(true);
     setError(null);
     setQrDataUrl(null);
-    setToken(null);
+    setSecondsLeft(0);
+
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
 
     try {
       const res = await fetch('/api/qr-session', { method: 'POST' });
@@ -27,7 +33,6 @@ export default function QRModal({ open, onClose }: Props) {
 
       if (!res.ok) throw new Error(data.error ?? 'Kon QR niet genereren');
 
-      // Genereer QR-afbeelding
       const dataUrl = await QRCode.toDataURL(data.token, {
         width: 512,
         margin: 2,
@@ -35,38 +40,46 @@ export default function QRModal({ open, onClose }: Props) {
       });
 
       setQrDataUrl(dataUrl);
-      setToken(data.token);
 
-      // Bereken seconden tot expiry
       const expiresAt = new Date(data.expires_at).getTime();
-      setSecondsLeft(Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)));
-    } catch (err: any) {
-      setError(err.message);
+      const initialSeconds = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+      setSecondsLeft(initialSeconds);
+
+      // Start countdown
+      let remaining = initialSeconds;
+      timerRef.current = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          if (timerRef.current) clearInterval(timerRef.current);
+          timerRef.current = null;
+          setQrDataUrl(null);
+          setSecondsLeft(0);
+        } else {
+          setSecondsLeft(remaining);
+        }
+      }, 1000);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Onbekende fout';
+      setError(message);
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  // Open: genereer automatisch
+  // Open: genereer automatisch (via een microtask om setState-in-effect te vermijden)
   useEffect(() => {
-    if (open) generateQR();
-  }, [open]);
-
-  // Countdown
-  useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const interval = setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          setToken(null);
-          setQrDataUrl(null);
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [secondsLeft > 0]);
+    if (!open) return;
+    const timeout = setTimeout(() => {
+      generateQR();
+    }, 0);
+    return () => {
+      clearTimeout(timeout);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [open, generateQR]);
 
   // Sluit bij escape
   useEffect(() => {
@@ -80,14 +93,17 @@ export default function QRModal({ open, onClose }: Props) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+      onClick={onClose}
+    >
       <div
         className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="text-center mb-4">
           <h2 className="text-lg font-bold" style={{ color: '#1A1F24' }}>
-            Toon deze QR aan de merchant
+            Toon deze QR aan de bank
           </h2>
           <p className="text-xs text-[#6B6F75] mt-1">De code verloopt automatisch</p>
         </div>
@@ -106,7 +122,15 @@ export default function QRModal({ open, onClose }: Props) {
 
         {qrDataUrl && secondsLeft > 0 && (
           <div className="text-center">
-            <img src={qrDataUrl} alt="QR code" className="mx-auto rounded-xl" />
+            <div className="relative w-full aspect-square mx-auto">
+              <Image
+                src={qrDataUrl}
+                alt="QR code"
+                fill
+                unoptimized
+                className="rounded-xl object-contain"
+              />
+            </div>
             <p className="text-sm font-semibold text-amber-600 mt-3">
               {secondsLeft}s resterend
             </p>

@@ -1,9 +1,17 @@
+import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import Image from 'next/image';
 import { createClient } from '@/lib/supabase/server';
-import LogoutButton from '../logout-button';
+import MerchantLogoutButton from './merchant-logout-button';
+import { SlideInUp, StaggerContainer, StaggerItem } from '@/components/page-transition';
 
-export default async function MerchantProfile() {
+
+export const instant = false;
+
+export default async function MerchantProfilePage() {
+  await connection();
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -13,71 +21,119 @@ export default async function MerchantProfile() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, full_name, email, role, status, created_at')
+    .select('id, role, full_name, cif_number, points_balance, status, created_at')
     .eq('id', user.id)
     .single();
 
-  if (profile?.role !== 'merchant') redirect('/login');
+  if (!profile || profile.role !== 'merchant') {
+    redirect('/merchant-login');
+  }
 
-  const { data: merchant } = await supabase
-    .from('merchants')
-    .select('id, business_name, status, created_at')
-    .eq('profile_id', profile.id)
-    .single();
+  const pointsBalance = Number(profile.points_balance ?? 0);
 
   return (
     <div className="min-h-screen bg-slate-50">
+      {/* Header */}
       <header
         className="sticky top-0 z-10"
         style={{ backgroundColor: '#0A1F44' }}
       >
-        <div className="max-w-md mx-auto px-4 py-3 flex items-center gap-3">
+        <div className="w-full px-4 py-4 relative flex items-center justify-between">
           <Link
             href="/merchant"
-            className="text-sm text-white/80 hover:text-white"
+            className="text-sm text-white/80 hover:text-white z-10"
           >
             ← Terug
           </Link>
-          <p className="text-sm font-semibold text-white">Profiel</p>
+          <span
+            className="absolute left-1/2 -translate-x-1/2 text-white text-2xl"
+            style={{
+              fontFamily: 'var(--font-playfair)',
+              fontStyle: 'italic',
+              fontWeight: 700,
+              letterSpacing: '0.02em',
+            }}
+          >
+            Profiel
+          </span>
+          <div className="w-16" />
         </div>
       </header>
 
-      <main className="max-w-md mx-auto p-4 pb-24 space-y-4">
+      <main className="max-w-md mx-auto px-4 py-6 pb-24 space-y-4">
+        <SlideInUp>
+        {/* Card met achtergrond */}
+        <div
+          className="rounded-2xl overflow-hidden relative"
+          style={{
+            backgroundImage: 'url(/card_background.png)',
+            backgroundSize: 'cover',
+            backgroundPosition: 'center',
+          }}
+        >
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="relative p-6 text-center">
+            <div className="flex justify-center mb-3">
+              <Image
+                src="/Amanah_logo.png"
+                alt="Amanah"
+                width={120}
+                height={32}
+                className="h-8 w-auto"
+                style={{ width: 'auto', height: 'auto' }}
+              />
+            </div>
+            <p className="text-lg font-bold text-white">
+              {profile.full_name ?? 'Merchant'}
+            </p>
+            <p className="text-xs text-white/80 mt-1 font-mono">
+              CIF: {profile.cif_number ?? '—'}
+            </p>
+            <p className="text-2xl font-bold text-white mt-3">
+              {pointsBalance.toFixed(2)} punten
+            </p>
+            <span className="inline-block mt-3 px-3 py-1 rounded-full text-xs font-medium bg-white/20 text-white backdrop-blur-sm">
+              {profile.status === 'active' ? 'ACTIEF' : profile.status.toUpperCase()}
+            </span>
+          </div>
+        </div>
+        </SlideInUp>
+
+        {/* Persoonlijke gegevens */}
+          <StaggerContainer className="space-y-4">
+           <StaggerItem>
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
           <h2 className="text-sm font-semibold mb-3" style={{ color: '#0A1F44' }}>
-            Bedrijfsgegevens
+            Merchant gegevens
           </h2>
           <div className="space-y-3">
             <div>
-              <p className="text-xs text-slate-500">Bedrijfsnaam</p>
+              <p className="text-xs text-slate-500">Naam</p>
               <p className="text-sm font-medium" style={{ color: '#0A1F44' }}>
-                {merchant?.business_name ?? '—'}
+                {profile.full_name ?? '—'}
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">E-mail</p>
-              <p className="text-sm" style={{ color: '#0A1F44' }}>
-                {profile.email ?? '—'}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">Status</p>
-              <p className="text-sm font-medium" style={{ color: '#0A1F44' }}>
-                {merchant?.status ?? profile.status}
+              <p className="text-xs text-slate-500">CIF-nummer</p>
+              <p className="text-sm font-mono" style={{ color: '#0A1F44' }}>
+                {profile.cif_number ?? '—'}
               </p>
             </div>
             <div>
               <p className="text-xs text-slate-500">Merchant sinds</p>
               <p className="text-sm" style={{ color: '#0A1F44' }}>
-                {merchant?.created_at
-                  ? new Date(merchant.created_at).toLocaleDateString('nl-NL')
-                  : '—'}
+                {new Date(profile.created_at).toLocaleDateString('nl-NL')}
               </p>
             </div>
           </div>
         </div>
+        </StaggerItem>
 
-        <LogoutButton />
+        {/* Uitloggen */}
+        <StaggerItem>
+        <MerchantLogoutButton />
+        </StaggerItem>
+        </StaggerContainer>
       </main>
     </div>
   );

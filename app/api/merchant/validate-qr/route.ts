@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Geen token opgegeven' }, { status: 400 });
   }
 
-  const { data, error } = await supabase.rpc('validate_qr_token', {
+  const { data, error } = await supabase.rpc('validate_qr_token_v2', {
     p_token: token,
   });
 

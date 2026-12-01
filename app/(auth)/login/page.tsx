@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { PageTransition, StaggerContainer, StaggerItem } from '@/components/page-transition';
 
 type Step = 'account' | 'last_four' | 'pin' | 'setup_pin';
 
@@ -141,7 +142,7 @@ export default function CustomerLoginPage() {
     // Daarom plakken we intern een vaste string achter de PIN.
     // De gebruiker ziet dit nooit.
     const internalEmail = `${accountNumber}@customer.local`;
-    const internalPassword = `${pin}-customer-pwa-secret`;
+    const internalPassword = `${accountNumber}-customer-pwa-secret`;
   
     const { error: signInError } = await supabase.auth.signInWithPassword({
       email: internalEmail,
@@ -179,6 +180,7 @@ export default function CustomerLoginPage() {
 
   // UI
   return (
+    <PageTransition>
     <div className="bg-white rounded-2xl shadow-lg p-8">
       {/* Voortgangsindicator */}
       <div className="flex justify-center gap-2 mb-6">
@@ -212,6 +214,8 @@ export default function CustomerLoginPage() {
 
       {/* Stap 1: rekeningnummer */}
       {step === 'account' && (
+        <StaggerContainer>
+          <StaggerItem>
         <form onSubmit={handleAccountSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
@@ -235,6 +239,8 @@ export default function CustomerLoginPage() {
             Volgende
           </button>
         </form>
+        </StaggerItem>
+        </StaggerContainer>
       )}
 
       {/* Stap 2: laatste 4 cijfers */}
@@ -356,8 +362,14 @@ export default function CustomerLoginPage() {
   >
     Ben je een merchant? Log hier in →
   </Link>
+  <Link
+  href= "/bank-login"
+  className="block text-sm text-slate-500 hover:text-slate-700">
+    voor de rewards-admin, Log hier in 
+  </Link>
 </div>
     </div>
-    
+      </PageTransition>
   );
+
 }

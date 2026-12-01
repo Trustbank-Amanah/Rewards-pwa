@@ -2,8 +2,30 @@ import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
+import { StaggerContainer, StaggerItem } from '@/components/page-transition';
 
 export const instant = false;
+
+interface CashbackTransaction {
+  id: string;
+  trx_no: string;
+  trx_amount: number;
+  points_allocated: number;
+  transmission_date: string | null;
+  created_at: string;
+  kind: 'cashback';
+}
+
+interface Redemption {
+  id: string;
+  reference: string;
+  srd_amount: number;
+  points_redeemed: number;
+  created_at: string;
+  kind: 'redemption';
+}
+
+type HistoryItem = CashbackTransaction | Redemption;
 
 export default async function TransactionsPage() {
   await connection();
@@ -15,49 +37,45 @@ export default async function TransactionsPage() {
 
   if (!user) redirect('/login');
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('id', user.id)
-    .single();
+  // Cashback
+  const { data: cashbackData } = await supabase.rpc(
+    'get_customer_cashback_history'
+  );
 
-  if (!profile) redirect('/login');
+  // Redemptions
+  const { data: redemptionsData } = await supabase.rpc(
+    'get_customer_redemptions_v2'
+  );
 
-  const { data: txnData } = await supabase
-    .from('transactions')
-    .select('id, amount, currency, reference, status, created_at, merchant_id')
-    .eq('customer_id', profile.id)
-    .order('created_at', { ascending: false });
+  const cashback: CashbackTransaction[] = (
+    (cashbackData as CashbackTransaction[] | null) ?? []
+  ).map((t) => ({ ...t, kind: 'cashback' as const }));
 
-  const merchantIds = [
-    ...new Set((txnData ?? []).map((t) => t.merchant_id).filter(Boolean)),
-  ];
+  const redemptions: Redemption[] = (
+    (redemptionsData as Redemption[] | null) ?? []
+  ).map((r) => ({ ...r, kind: 'redemption' as const }));
 
-  let merchantMap: Record<string, string> = {};
-  if (merchantIds.length > 0) {
-    const { data: merchants } = await supabase
-      .from('merchants')
-      .select('id, business_name')
-      .in('id', merchantIds);
+  // Combineer en sorteer op datum
+  const all: HistoryItem[] = [...cashback, ...redemptions].sort((a, b) => {
+    const dateA = a.kind === 'cashback' ? (a.transmission_date ?? a.created_at) : a.created_at;
+    const dateB = b.kind === 'cashback' ? (b.transmission_date ?? b.created_at) : b.created_at;
+    return new Date(dateB).getTime() - new Date(dateA).getTime();
+  });
 
-    merchantMap = Object.fromEntries(
-      (merchants ?? []).map((m) => [m.id, m.business_name])
-    );
-  }
-
-  const grouped: Record<string, NonNullable<typeof txnData>> = {};
-  (txnData ?? []).forEach((t) => {
-    const monthKey = new Date(t.created_at).toLocaleDateString('nl-NL', {
+  // Groepeer per maand
+  const grouped: Record<string, HistoryItem[]> = {};
+  all.forEach((item) => {
+    const date = item.kind === 'cashback' ? (item.transmission_date ?? item.created_at) : item.created_at;
+    const monthKey = new Date(date).toLocaleDateString('nl-NL', {
       year: 'numeric',
       month: 'long',
     });
     if (!grouped[monthKey]) grouped[monthKey] = [];
-    grouped[monthKey]!.push(t);
+    grouped[monthKey]!.push(item);
   });
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Header */}
       <header
         className="sticky top-0 z-10"
         style={{ backgroundColor: '#0A1F44' }}
@@ -78,64 +96,97 @@ export default async function TransactionsPage() {
               letterSpacing: '0.02em',
             }}
           >
-            Transacties
+            Geschiedenis
           </span>
           <div className="w-16" />
         </div>
       </header>
 
-      {/* Content — gecentreerd, smaller */}
       <main className="max-w-md mx-auto px-4 py-6 pb-24">
-        {!txnData || txnData.length === 0 ? (
+        {all.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <p className="text-sm text-slate-500">Nog geen transacties.</p>
+            <p className="text-sm text-slate-500">Nog geen geschiedenis.</p>
             <p className="text-xs text-slate-400 mt-1">
-              Je transacties verschijnen hier zodra je punten inwisselt.
+              Je cashback en inwisselingen verschijnen hier.
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <StaggerContainer className="space-y-6">
             {Object.entries(grouped).map(([month, items]) => (
               <div key={month}>
                 <p className="text-xs uppercase tracking-wide text-slate-500 mb-2 px-1">
                   {month}
                 </p>
                 <ul className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                  {items!.map((t) => (
+                  {items.map((item) => (
+                    <StaggerItem key={item.id}>
                     <li
-                      key={t.id}
+                      key={item.id}
                       className="flex justify-between items-center px-4 py-3 border-b border-slate-100 last:border-0"
                     >
                       <div className="flex-1 min-w-0">
-                        <p
-                          className="text-sm font-medium truncate"
-                          style={{ color: '#0A1F44' }}
-                        >
-                          {t.merchant_id
-                            ? merchantMap[t.merchant_id] ?? 'Onbekende merchant'
-                            : 'Trustbank Amanah'}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          {new Date(t.created_at).toLocaleString('nl-NL')}
-                        </p>
-                        <p className="text-xs text-slate-400 font-mono truncate">
-                          {t.reference}
-                        </p>
+                        {item.kind === 'cashback' ? (
+                          <>
+                            <p
+                              className="text-sm font-medium truncate"
+                              style={{ color: '#0A1F44' }}
+                            >
+                              Aankoop SRD {item.trx_amount.toFixed(2)}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {new Date(
+                                item.transmission_date ?? item.created_at
+                              ).toLocaleString('nl-NL')}
+                            </p>
+                            <p className="text-xs text-slate-400 font-mono truncate">
+                              TRX #{item.trx_no}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p
+                              className="text-sm font-medium truncate"
+                              style={{ color: '#0A1F44' }}
+                            >
+                              Ingewisseld bij bank
+                            </p>
+                            <p className="text-xs text-slate-500">
+                              {new Date(item.created_at).toLocaleString('nl-NL')}
+                            </p>
+                            <p className="text-xs text-slate-400 font-mono truncate">
+                              {item.reference}
+                            </p>
+                          </>
+                        )}
                       </div>
                       <div className="text-right ml-3">
-                        <p className="text-sm font-bold text-red-600">
-                          -{Number(t.amount).toFixed(0)} pt
-                        </p>
-                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
-                          {t.status}
-                        </span>
+                        {item.kind === 'cashback' ? (
+                          <>
+                            <p className="text-sm font-bold text-green-600">
+                              +{item.points_allocated.toFixed(2)} pt
+                            </p>
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
+                              CASHBACK
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <p className="text-sm font-bold text-red-600">
+                              -{item.points_redeemed.toFixed(2)} pt
+                            </p>
+                            <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-100 text-red-800">
+                              INGEWISSELD
+                            </span>
+                          </>
+                        )}
                       </div>
                     </li>
+                    </StaggerItem>
                   ))}
                 </ul>
               </div>
             ))}
-          </div>
+          </StaggerContainer>
         )}
       </main>
     </div>

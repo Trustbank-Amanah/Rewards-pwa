@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/server';
 import ProfileClient from './profile-client';
+import { SlideInUp, StaggerContainer, StaggerItem } from '@/components/page-transition';
 
 export const instant = false;
 
@@ -19,20 +20,15 @@ export default async function ProfilePage() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, full_name, email, account_number, account_last_four, status, created_at')
+    .select(
+      'id, full_name, email, account_number, account_last_four, status, created_at, points_balance'
+    )
     .eq('id', user.id)
     .single();
 
   if (!profile) redirect('/login');
 
-  const { data: voucher } = await supabase
-    .from('vouchers')
-    .select('voucher_number, current_balance, status, expires_at')
-    .eq('customer_id', profile.id)
-    .eq('status', 'active')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const pointsBalance = Number(profile.points_balance ?? 0);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -63,9 +59,9 @@ export default async function ProfilePage() {
         </div>
       </header>
 
-      {/* Content — gecentreerd */}
       <main className="max-w-md mx-auto px-4 py-6 pb-24 space-y-4">
-        {/* Card met achtergrondafbeelding — bovenaan */}
+        <SlideInUp>
+        {/* Card met achtergrondafbeelding */}
         <div
           className="rounded-2xl overflow-hidden relative"
           style={{
@@ -83,7 +79,7 @@ export default async function ProfilePage() {
                 width={120}
                 height={32}
                 className="h-8 w-auto"
-                style={{ width: 'auto' }}
+                style={{ width: 'auto', height: 'auto' }}
               />
             </div>
             <p className="text-lg font-bold text-white">
@@ -94,13 +90,22 @@ export default async function ProfilePage() {
                 ? `${profile.account_number.slice(0, 6)} •••• •••• ${profile.account_last_four}`
                 : '—'}
             </p>
+            <p className="text-2xl font-bold text-white mt-3">
+              {pointsBalance.toFixed(2)} punten
+            </p>
+            <p className="text-xs text-white/80">
+              ≈ SRD {(pointsBalance * 100).toFixed(2)} cashback
+            </p>
             <span className="inline-block mt-3 px-3 py-1 rounded-full text-xs font-medium bg-white/20 text-white backdrop-blur-sm">
               {profile.status === 'active' ? 'ACTIEF' : profile.status.toUpperCase()}
             </span>
           </div>
         </div>
+        </SlideInUp>
 
-        {/* Persoonlijke gegevens — wit */}
+        {/* Persoonlijke gegevens */}
+        <StaggerContainer className="space-y-4">
+          <StaggerItem>
         <div className="bg-white rounded-2xl border border-slate-200 p-5">
           <h2 className="text-sm font-semibold mb-3" style={{ color: '#0A1F44' }}>
             Persoonlijke gegevens
@@ -126,40 +131,13 @@ export default async function ProfilePage() {
             </div>
           </div>
         </div>
-
-        {/* Voucher info — wit */}
-        {voucher && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-5">
-            <h2 className="text-sm font-semibold mb-3" style={{ color: '#0A1F44' }}>
-              Voucher
-            </h2>
-            <div className="space-y-3">
-              <div>
-                <p className="text-xs text-slate-500">Voucher-nummer</p>
-                <p className="text-sm font-mono" style={{ color: '#0A1F44' }}>
-                  {voucher.voucher_number}
-                </p>
-              </div>
-              <div>
-                <p className="text-xs text-slate-500">Saldo</p>
-                <p className="text-sm font-medium" style={{ color: '#0A1F44' }}>
-                  {Number(voucher.current_balance).toFixed(0)} punten
-                </p>
-              </div>
-              {voucher.expires_at && (
-                <div>
-                  <p className="text-xs text-slate-500">Verloopt</p>
-                  <p className="text-sm" style={{ color: '#0A1F44' }}>
-                    {new Date(voucher.expires_at).toLocaleDateString('nl-NL')}
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+        </StaggerItem>
 
         {/* Uitloggen */}
+        <StaggerItem>
         <ProfileClient />
+        </StaggerItem>
+        </StaggerContainer>
       </main>
     </div>
   );

@@ -1,7 +1,12 @@
+import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 
+export const instant = false;
+
 export default async function Home() {
+  await connection();
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -11,5 +16,24 @@ export default async function Home() {
     redirect('/login');
   }
 
-  redirect('/home');
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  if (profile?.role === 'customer') {
+    redirect('/home');
+  }
+
+  if (profile?.role === 'merchant') {
+    redirect('/merchant');
+  }
+
+  if (profile?.role === 'bank_admin') {
+    redirect('/bank');
+  }
+
+  // Fallback
+  redirect('/login');
 }

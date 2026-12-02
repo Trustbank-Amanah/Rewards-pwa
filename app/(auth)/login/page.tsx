@@ -181,6 +181,14 @@ export default function CustomerLoginPage() {
   // UI
   return (
     <PageTransition>
+          <div className="text-center mb-8">
+      <h1 className="text-2xl font-bold" style={{ color: '#1A1F24' }}>
+        Trustbank Amanah
+      </h1>
+      <p className="text-sm mt-1" style={{ color: '#A39B8B' }}>
+        Credit Rewards
+      </p>
+    </div>
     <div className="bg-white rounded-2xl shadow-lg p-8">
       {/* Voortgangsindicator */}
       <div className="flex justify-center gap-2 mb-6">

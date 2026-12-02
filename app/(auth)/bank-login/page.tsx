@@ -72,7 +72,7 @@ export default function BankLoginPage() {
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
           <h2 className="text-lg font-bold text-center mb-6" style={{ color: '#1A1F24' }}>
-            Bank-medewerker login
+            Bank-admin login
           </h2>
 
           {error && (

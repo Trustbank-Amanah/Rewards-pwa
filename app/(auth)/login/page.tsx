@@ -362,11 +362,11 @@ export default function CustomerLoginPage() {
   >
     Ben je een merchant? Log hier in →
   </Link>
-  <Link
+  {/* <Link
   href= "/bank-login"
   className="block text-sm text-slate-500 hover:text-slate-700">
     voor de rewards-admin, Log hier in 
-  </Link>
+  </Link> */}
 </div>
     </div>
       </PageTransition>

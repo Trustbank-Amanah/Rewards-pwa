@@ -21,7 +21,7 @@ export default async function ProfilePage() {
   const { data: profile } = await supabase
     .from('profiles')
     .select(
-      'id, full_name, email, account_number, account_last_four, status, created_at, points_balance'
+      'id, full_name, account_number, account_last_four, status, created_at, points_balance'
     )
     .eq('id', user.id)
     .single();
@@ -93,9 +93,6 @@ export default async function ProfilePage() {
             <p className="text-2xl font-bold text-white mt-3">
               {pointsBalance.toFixed(2)} punten
             </p>
-            <p className="text-xs text-white/80">
-              ≈ SRD {(pointsBalance * 100).toFixed(2)} cashback
-            </p>
             <span className="inline-block mt-3 px-3 py-1 rounded-full text-xs font-medium bg-white/20 text-white backdrop-blur-sm">
               {profile.status === 'active' ? 'ACTIEF' : profile.status.toUpperCase()}
             </span>
@@ -115,12 +112,6 @@ export default async function ProfilePage() {
               <p className="text-xs text-slate-500">Naam</p>
               <p className="text-sm font-medium" style={{ color: '#0A1F44' }}>
                 {profile.full_name ?? '—'}
-              </p>
-            </div>
-            <div>
-              <p className="text-xs text-slate-500">E-mail</p>
-              <p className="text-sm" style={{ color: '#0A1F44' }}>
-                {profile.email ?? '—'}
               </p>
             </div>
             <div>

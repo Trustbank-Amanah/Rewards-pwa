@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 
@@ -13,9 +12,15 @@ interface Html5QrcodeInstance {
 interface ScanResult {
   scan_id: string;
   reference: string;
-  customer_id: string;
-  customer_name: string | null;
-  account_number: string | null;
+  // Customer-velden
+  customer_id?: string;
+  customer_name?: string | null;
+  account_number?: string | null;
+  // Merchant-velden
+  merchant_id?: string;
+  merchant_name?: string | null;
+  cif_number?: string | null;
+  // Gedeelde velden
   srd_amount: number;
   points_redeemed: number;
   previous_balance: number;
@@ -24,7 +29,6 @@ interface ScanResult {
 }
 
 export default function BankScanClient() {
-  const router = useRouter();
   const [manualToken, setManualToken] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +45,27 @@ export default function BankScanClient() {
 
     try {
       const supabase = createClient();
-      const { data, error: rpcError } = await supabase.rpc('bank_scan_qr', {
+
+      // Probeer eerst customer-QR
+      const customerResult = await supabase.rpc('bank_scan_qr', {
         p_token: token,
       });
+      let data = customerResult.data;
+      const rpcError = customerResult.error;
 
-      if (rpcError) throw new Error(rpcError.message);
+      // Als het een merchant-QR is, probeer de merchant-versie
+      if (rpcError && rpcError.message.includes('geen customer-QR')) {
+        const merchantResult = await supabase.rpc('bank_scan_merchant_qr', {
+          p_token: token,
+        });
+
+        if (merchantResult.error) {
+          throw new Error(merchantResult.error.message);
+        }
+        data = merchantResult.data;
+      } else if (rpcError) {
+        throw new Error(rpcError.message);
+      }
 
       if (scannerRef.current) {
         try {
@@ -102,6 +122,19 @@ export default function BankScanClient() {
     };
   }, []);
 
+  // Bepaal of het een customer of merchant is
+  const isMerchant = result?.merchant_id !== undefined;
+  const displayName = isMerchant
+    ? result?.merchant_name ?? 'Onbekende merchant'
+    : result?.customer_name ?? 'Onbekende klant';
+  const displayIdentifier = isMerchant
+    ? result?.cif_number
+      ? `CIF: ${result.cif_number}`
+      : null
+    : result?.account_number
+      ? `${result.account_number.slice(0, 6)} •••• •••• ${result.account_number.slice(-4)}`
+      : null;
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header
@@ -115,7 +148,7 @@ export default function BankScanClient() {
           >
             ← Terug
           </Link>
-          <p className="text-sm font-semibold text-white">Scan klant-QR</p>
+          <p className="text-sm font-semibold text-white">Scan QR</p>
         </div>
       </header>
 
@@ -133,24 +166,39 @@ export default function BankScanClient() {
               <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-3xl">✓</span>
               </div>
-              <h2 className="text-xl font-bold mb-1" style={{ color: '#0A1F44' }}>
+              <h2
+                className="text-xl font-bold mb-1"
+                style={{ color: '#0A1F44' }}
+              >
                 Uitbetaling geregistreerd
               </h2>
-              <p className="text-xs text-slate-500">Referentie: {result.reference}</p>
+              <p className="text-xs text-slate-500">
+                Referentie: {result.reference}
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                {isMerchant ? 'Merchant' : 'Klant'} QR gescand
+              </p>
             </div>
 
             <div className="bg-slate-50 rounded-lg p-4 space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-slate-500">Klant</span>
+                <span className="text-slate-500">
+                  {isMerchant ? 'Merchant' : 'Klant'}
+                </span>
                 <span className="font-medium" style={{ color: '#0A1F44' }}>
-                  {result.customer_name ?? '—'}
+                  {displayName}
                 </span>
               </div>
-              {result.account_number && (
+              {displayIdentifier && (
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Rekening</span>
-                  <span className="font-mono text-xs" style={{ color: '#0A1F44' }}>
-                    {result.account_number.slice(0, 6)} •••• •••• {result.account_number.slice(-4)}
+                  <span className="text-slate-500">
+                    {isMerchant ? 'CIF' : 'Rekening'}
+                  </span>
+                  <span
+                    className="font-mono text-xs"
+                    style={{ color: '#0A1F44' }}
+                  >
+                    {displayIdentifier}
                   </span>
                 </div>
               )}
@@ -225,7 +273,10 @@ export default function BankScanClient() {
             )}
 
             <div className="bg-white rounded-2xl border border-slate-200 p-4">
-              <p className="text-sm font-medium mb-2" style={{ color: '#0A1F44' }}>
+              <p
+                className="text-sm font-medium mb-2"
+                style={{ color: '#0A1F44' }}
+              >
                 Of voer de QR-code handmatig in
               </p>
               <p className="text-xs text-slate-500 mb-3">
@@ -234,7 +285,7 @@ export default function BankScanClient() {
               <textarea
                 value={manualToken}
                 onChange={(e) => setManualToken(e.target.value.trim())}
-                placeholder="Plak hier de token van de klant"
+                placeholder="Plak hier de token van de klant of merchant"
                 rows={3}
                 className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900 mb-3"
               />

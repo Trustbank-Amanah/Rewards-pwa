@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
+import { useState } from 'react';
+import MerchantQRModal from './qr-modal';
 import { SlideInUp, StaggerContainer, StaggerItem } from '@/components/page-transition';
+
+
 
 interface Props {
   merchantName: string;
@@ -15,6 +19,9 @@ export default function MerchantDashboardClient({
   cifNumber,
   pointsBalance,
 }: Props) {
+
+  const [qrOpen, setQrOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
@@ -78,6 +85,14 @@ export default function MerchantDashboardClient({
           </div>
         </div>
         </SlideInUp>
+        <button
+          onClick={() => setQrOpen(true)}
+          disabled={pointsBalance <= 0}
+          className="w-full text-white py-3.5 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition mb-3"
+          style={{ backgroundColor: '#0A1F44' }}
+        >
+          Toon QR aan de bank
+        </button>
 
         {/* Navigatie-knoppen */}
         <StaggerContainer>
@@ -99,21 +114,10 @@ export default function MerchantDashboardClient({
           </Link>
         </div>
         </StaggerItem>
-
-        {/* Uitleg-box */}
-        <StaggerItem>
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-900">
-          <p className="font-semibold mb-1">Hoe werkt cashback voor merchants?</p>
-          <p>
-            Elke keer dat een klant bij jou betaalt met de Trustbank Amanah
-            debetkaart, ontvang je automatisch cashback. Voor elke SRD 100 die
-            bij jou wordt besteed, ontvang je 1 punt. Elk punt is SRD 1
-            cashback waard.
-          </p>
-        </div>
-        </StaggerItem>
         </StaggerContainer>
       </main>
+
+      <MerchantQRModal open={qrOpen} onClose={() => setQrOpen(false)} />
     </div>
   );
 }

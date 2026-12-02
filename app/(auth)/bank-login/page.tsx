@@ -122,7 +122,7 @@ export default function BankLoginPage() {
         </div>
 
         {/* Links naar andere logins */}
-        <div className="mt-6 text-center space-y-2">
+        {/* <div className="mt-6 text-center space-y-2">
           <Link
             href="/login"
             className="block text-sm text-slate-500 hover:text-slate-700"
@@ -135,7 +135,7 @@ export default function BankLoginPage() {
           >
             ← Ben je een merchant? Log hier in
           </Link>
-        </div>
+        </div> */}
       </div>
     </div>
   );

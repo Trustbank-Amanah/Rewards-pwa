@@ -69,9 +69,6 @@ export default function HomeClient({
             <p className="text-4xl font-bold mt-1 text-white">
               {pointsBalance.toFixed(2)} punten
             </p>
-            <p className="text-xs text-white/60 mt-1">
-              100 SRD = 1 punt
-            </p>
             {accountNumber && (
               <p className="text-xs text-white/60 mt-3 font-mono">
                 {accountNumber.slice(0, 6)} •••• •••• {accountNumber.slice(-4)}

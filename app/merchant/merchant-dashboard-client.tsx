@@ -71,9 +71,9 @@ export default function MerchantDashboardClient({
             <p className="text-4xl font-bold mt-1 text-white">
               {pointsBalance.toFixed(2)} punten
             </p>
-            <p className="text-xs text-white/60 mt-1">
+            {/* <p className="text-xs text-white/60 mt-1">
               100 SRD = 1 punt
-            </p>
+            </p> */}
             {cifNumber && (
               <p className="text-xs text-white/60 mt-3 font-mono">
                 CIF: {cifNumber}

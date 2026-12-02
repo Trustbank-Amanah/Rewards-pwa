@@ -2,20 +2,18 @@ import { connection } from 'next/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/server';
-import { StaggerContainer, StaggerItem } from '@/components/page-transition';
-
 
 export const instant = false;
 
-interface MerchantTransaction {
+interface MerchantScan {
   id: string;
-  log_id: string;
-  line_no: string;
-  trs_date: string | null;
-  trs_time: string | null;
-  trans_amount: number;
-  points_allocated: number;
+  reference: string;
+  srd_amount: number;
+  points_redeemed: number;
+  status: string;
+  bank_reference: string | null;
   created_at: string;
+  paid_at: string | null;
 }
 
 export default async function MerchantTransactionsPage() {
@@ -38,42 +36,38 @@ export default async function MerchantTransactionsPage() {
     redirect('/merchant-login');
   }
 
-  const { data: txnData, error } = await supabase.rpc(
-    'get_merchant_cashback_history'
-  );
+  const { data, error } = await supabase.rpc('get_merchant_bank_scans');
 
   if (error) {
-    console.error('Merchant cashback history error:', error);
+    console.error('Merchant scans error:', error);
   }
 
-  const transactions: MerchantTransaction[] = (
-    (txnData as MerchantTransaction[] | null) ?? []
-  ).map((t) => ({
-    id: t.id,
-    log_id: t.log_id,
-    line_no: t.line_no,
-    trs_date: t.trs_date,
-    trs_time: t.trs_time,
-    trans_amount: Number(t.trans_amount),
-    points_allocated: Number(t.points_allocated),
-    created_at: t.created_at,
-  }));
+  const scans: MerchantScan[] = ((data as MerchantScan[] | null) ?? []).map(
+    (s) => ({
+      id: s.id,
+      reference: s.reference,
+      srd_amount: Number(s.srd_amount),
+      points_redeemed: Number(s.points_redeemed),
+      status: s.status,
+      bank_reference: s.bank_reference,
+      created_at: s.created_at,
+      paid_at: s.paid_at,
+    })
+  );
 
-  // Groepeer per maand (op basis van created_at)
-  const grouped: Record<string, MerchantTransaction[]> = {};
-  transactions.forEach((t) => {
-    const date = t.created_at;
-    const monthKey = new Date(date).toLocaleDateString('nl-NL', {
+  // Groepeer per maand
+  const grouped: Record<string, MerchantScan[]> = {};
+  scans.forEach((s) => {
+    const monthKey = new Date(s.created_at).toLocaleDateString('nl-NL', {
       year: 'numeric',
       month: 'long',
     });
     if (!grouped[monthKey]) grouped[monthKey] = [];
-    grouped[monthKey]!.push(t);
+    grouped[monthKey]!.push(s);
   });
 
   return (
-    <StaggerContainer className="min-h-screen bg-slate-50">
-      {/* Header */}
+    <div className="min-h-screen bg-slate-50">
       <header
         className="sticky top-0 z-10"
         style={{ backgroundColor: '#0A1F44' }}
@@ -94,22 +88,19 @@ export default async function MerchantTransactionsPage() {
               letterSpacing: '0.02em',
             }}
           >
-            Cashback
+            Geschiedenis
           </span>
           <div className="w-16" />
         </div>
       </header>
 
-      {/* Content */}
       <main className="max-w-md mx-auto px-4 py-6 pb-24">
-        {transactions.length === 0 ? (
+        {scans.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <p className="text-sm text-slate-500">
-              Nog geen cashback-transacties.
-            </p>
+            <p className="text-sm text-slate-500">Nog geen geschiedenis.</p>
             <p className="text-xs text-slate-400 mt-1">
-              Je cashback verschijnt hier zodra de bank je transacties heeft
-              verwerkt.
+              Je scan-acties verschijnen hier zodra de bank je QR heeft
+              gescand.
             </p>
           </div>
         ) : (
@@ -120,10 +111,9 @@ export default async function MerchantTransactionsPage() {
                   {month}
                 </p>
                 <ul className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                  {items.map((t) => (
-                    <StaggerItem key={t.id}>
+                  {items.map((s) => (
                     <li
-                      key={t.id}
+                      key={s.id}
                       className="flex justify-between items-center px-4 py-3 border-b border-slate-100 last:border-0"
                     >
                       <div className="flex-1 min-w-0">
@@ -131,25 +121,40 @@ export default async function MerchantTransactionsPage() {
                           className="text-sm font-medium truncate"
                           style={{ color: '#0A1F44' }}
                         >
-                          Aankoop SRD {t.trans_amount.toFixed(2)}
+                          Scan bij bank
                         </p>
                         <p className="text-xs text-slate-500">
-                          {t.trs_date} {t.trs_time}
+                          {new Date(s.created_at).toLocaleString('nl-NL')}
                         </p>
                         <p className="text-xs text-slate-400 font-mono truncate">
-                          LOG {t.log_id}/{t.line_no}
+                          {s.reference}
                         </p>
+                        {s.bank_reference && (
+                          <p className="text-xs text-green-600">
+                            Bank ref: {s.bank_reference}
+                          </p>
+                        )}
                       </div>
                       <div className="text-right ml-3">
-                        <p className="text-sm font-bold text-green-600">
-                          +{t.points_allocated.toFixed(2)} pt
+                        <p className="text-sm font-bold text-red-600">
+                          -{s.points_redeemed.toFixed(2)} pt
                         </p>
-                        <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-medium bg-green-100 text-green-800">
-                          CASHBACK
+                        <p className="text-xs text-slate-500">
+                          SRD {s.srd_amount.toFixed(2)}
+                        </p>
+                        <span
+                          className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                            s.status === 'paid'
+                              ? 'bg-green-100 text-green-800'
+                              : s.status === 'pending'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-red-100 text-red-800'
+                          }`}
+                        >
+                          {s.status.toUpperCase()}
                         </span>
                       </div>
                     </li>
-                    </StaggerItem>
                   ))}
                 </ul>
               </div>
@@ -157,6 +162,6 @@ export default async function MerchantTransactionsPage() {
           </div>
         )}
       </main>
-    </StaggerContainer>
+    </div>
   );
 }

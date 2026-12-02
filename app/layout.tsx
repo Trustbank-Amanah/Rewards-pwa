@@ -16,13 +16,11 @@ export const metadata: Metadata = {
   description: 'Jouw loyalty voucher',
   manifest: '/manifest.json', 
   appleWebApp: {
-    capable: true,
-    title: 'Amanah',
-    statusBarStyle: 'black-translucent',
+    title: 'Amanah Rewards',
   },
   icons: {
     icon: '/web-app-manifest-192x192.png',
-    apple: '/web-app-manifest-192x192.png', // iOS pakt het liefst een vierkant icoon
+    apple: '/web-app-manifest-192x192.png',
   },
 };
 

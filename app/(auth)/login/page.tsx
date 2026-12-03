@@ -182,7 +182,7 @@ export default function CustomerLoginPage() {
   return (
     <PageTransition>
           <div className="text-center mb-8">
-      <h1 className="text-2xl font-bold" style={{ color: '#1A1F24' }}>
+      <h1 className="text-2xl font-bold" style={{ color: '#0A1F44' }}>
         Trustbank Amanah
       </h1>
       <p className="text-sm mt-1" style={{ color: '#A39B8B' }}>
@@ -350,7 +350,7 @@ export default function CustomerLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#1A1F24] text-white py-3 rounded-lg font-semibold hover:bg-[#2C333A] disabled:opacity-50 transition"
+            className="w-full bg-[#1A1F24] text-white py-3 rounded-lg font-semibold hover:bg-[#0A1F44] disabled:opacity-50 transition"
           >
             {loading ? 'Inloggen...' : 'Inloggen'}
           </button>

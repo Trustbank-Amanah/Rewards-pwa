@@ -12,15 +12,12 @@ interface Html5QrcodeInstance {
 interface ScanResult {
   scan_id: string;
   reference: string;
-  // Customer-velden
   customer_id?: string;
   customer_name?: string | null;
   account_number?: string | null;
-  // Merchant-velden
   merchant_id?: string;
   merchant_name?: string | null;
   cif_number?: string | null;
-  // Gedeelde velden
   srd_amount: number;
   points_redeemed: number;
   previous_balance: number;
@@ -46,14 +43,12 @@ export default function BankScanClient() {
     try {
       const supabase = createClient();
 
-      // Probeer eerst customer-QR
       const customerResult = await supabase.rpc('bank_scan_qr', {
         p_token: token,
       });
       let data = customerResult.data;
       const rpcError = customerResult.error;
 
-      // Als het een merchant-QR is, probeer de merchant-versie
       if (rpcError && rpcError.message.includes('geen customer-QR')) {
         const merchantResult = await supabase.rpc('bank_scan_merchant_qr', {
           p_token: token,
@@ -122,7 +117,6 @@ export default function BankScanClient() {
     };
   }, []);
 
-  // Bepaal of het een customer of merchant is
   const isMerchant = result?.merchant_id !== undefined;
   const displayName = isMerchant
     ? result?.merchant_name ?? 'Onbekende merchant'
@@ -212,12 +206,6 @@ export default function BankScanClient() {
                 <span className="text-slate-500">Uitbetaald</span>
                 <span className="font-medium text-red-600">
                   -{result.points_redeemed.toFixed(2)} pt
-                </span>
-              </div>
-              <div className="flex justify-between pt-2 border-t border-slate-200">
-                <span className="text-slate-500">SRD bedrag</span>
-                <span className="font-bold text-green-600">
-                  SRD {result.srd_amount.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between">

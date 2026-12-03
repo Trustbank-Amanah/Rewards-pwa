@@ -93,7 +93,7 @@ export default async function TransactionsPage() {
               letterSpacing: '0.02em',
             }}
           >
-            Geschiedenis
+            Transacties
           </span>
           <div className="w-16" />
         </div>

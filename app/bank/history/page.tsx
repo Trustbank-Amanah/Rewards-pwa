@@ -126,13 +126,8 @@ export default async function BankHistoryPage() {
                     )}
                   </div>
                   <div className="text-right ml-3">
-                    {s.srd_amount !== null && (
-                      <p className="text-sm font-bold" style={{ color: '#0A1F44' }}>
-                        SRD {s.srd_amount.toFixed(2)}
-                      </p>
-                    )}
                     {s.points_redeemed !== null && (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-bold" style={{ color: '#0A1F44' }}>
                         {s.points_redeemed.toFixed(2)} pt
                       </p>
                     )}

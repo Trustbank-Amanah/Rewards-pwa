@@ -227,7 +227,7 @@ export default function CustomerLoginPage() {
         <form onSubmit={handleAccountSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Rekeningnummer
+              Pinpasnummer
             </label>
             <input
               type="text"
@@ -256,7 +256,7 @@ export default function CustomerLoginPage() {
         <form onSubmit={handleLastFourSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">
-              Laatste 4 cijfers van je rekeningnummer
+              Laatste 4 cijfers van je pinpasnummer
             </label>
             <input
               type="text"
@@ -363,19 +363,19 @@ export default function CustomerLoginPage() {
           </button>
         </form>
       )}
-      <div className="mt-6 text-center">
+      {/* <div className="mt-6 text-center">
   <Link
     href="/merchant-login"
     className="text-sm text-slate-500 hover:text-slate-700"
   >
     Ben je een merchant? Log hier in →
   </Link>
-  {/* <Link
+  <Link
   href= "/bank-login"
   className="block text-sm text-slate-500 hover:text-slate-700">
     voor de rewards-admin, Log hier in 
-  </Link> */}
-</div>
+  </Link>
+</div> */}
     </div>
       </PageTransition>
   );

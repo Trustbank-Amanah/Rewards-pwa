@@ -53,7 +53,7 @@ export default async function BankPendingPage() {
     created_at: s.created_at,
   }));
 
-  const totalSrd = scans.reduce((sum, s) => sum + s.srd_amount, 0);
+  const totalPoints = scans.reduce((sum, s) => sum + s.points_redeemed, 0);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -97,7 +97,7 @@ export default async function BankPendingPage() {
                 Totaal openstaand
               </p>
               <p className="text-3xl font-bold mt-1" style={{ color: '#0A1F44' }}>
-                SRD {totalSrd.toFixed(2)}
+                {totalPoints.toFixed(2)} pt
               </p>
               <p className="text-xs text-slate-500 mt-1">
                 {scans.length} uitbetaling{scans.length !== 1 ? 'en' : ''}
@@ -129,9 +129,6 @@ export default async function BankPendingPage() {
                     </div>
                     <div className="text-right ml-3">
                       <p className="text-sm font-bold" style={{ color: '#0A1F44' }}>
-                        SRD {s.srd_amount.toFixed(2)}
-                      </p>
-                      <p className="text-xs text-slate-500">
                         {s.points_redeemed.toFixed(2)} pt
                       </p>
                       <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">

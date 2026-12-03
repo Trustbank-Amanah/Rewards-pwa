@@ -31,7 +31,7 @@ export default function HomeClient({
               <Image
                 src="/Amanah_logo.png"
                 alt="Amanah"
-                width={200}
+                width={150}
                 height={60}
                 style={{ width: 'auto', height: 60 }}
               />

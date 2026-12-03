@@ -23,32 +23,31 @@ export default function HomeClient({
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <header
-        className="sticky top-0 z-10"
-        style={{ backgroundColor: '#0A1F44' }}
-      >
-        <div className="max-w-md mx-auto px-4 py-3 flex items-center gap-3">
-          <Image
-            src="/Amanah_logo.png"
-            alt="Amanah"
-            width={120}
-            height={32}
-            className="h-8 w-auto"
-            style={{ width: 'auto', height: 'auto' }}
-          />
-          <span
-            className="text-white text-lg"
-            style={{
-              fontFamily: 'var(--font-playfair)',
-              fontStyle: 'italic',
-              fontWeight: 700,
-              letterSpacing: '0.02em',
-            }}
+          <header
+            className="sticky top-0 z-10"
+            style={{ backgroundColor: '#0A1F44', height: 80 }}
           >
-            Amanah Rewards
-          </span>
-        </div>
-      </header>
+            <div className="max-w-md mx-auto px-4 h-full flex items-center gap-3">
+              <Image
+                src="/Amanah_logo.png"
+                alt="Amanah"
+                width={300}
+                height={120}
+                style={{ width: 'auto', height: 120 }}
+              />
+              <span
+                className="text-white text-lg"
+                style={{
+                  fontFamily: 'var(--font-playfair)',
+                  fontStyle: 'italic',
+                  fontWeight: 700,
+                  letterSpacing: '0.02em',
+                }}
+              >
+                Amanah Rewards
+              </span>
+            </div>
+          </header>
 
       <main className="max-w-md mx-auto p-4 pb-24">
         <SlideInUp>

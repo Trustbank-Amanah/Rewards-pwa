@@ -25,7 +25,12 @@ export default function HomeClient({
       {/* Header */}
           <header
             className="sticky top-0 z-10"
-            style={{ backgroundColor: '#0A1F44', height: 80 }}
+            style={{
+              backgroundColor: '#ffffff',
+              height: 80,
+              boxShadow: '0 2px 8px rgba(10, 31, 68, 0.08)',
+              borderBottom: '1px solid #E2DFD9',
+            }}
           >
             <div className="max-w-md mx-auto px-4 h-full flex items-center gap-3">
               <Image
@@ -36,12 +41,13 @@ export default function HomeClient({
                 style={{ width: 'auto', height: 30 }}
               />
               <span
-                className="text-white text-lg"
+                className="text-lg"
                 style={{
                   fontFamily: 'var(--font-playfair)',
                   fontStyle: 'italic',
                   fontWeight: 700,
                   letterSpacing: '0.02em',
+                  color: '#0A1F44',
                 }}
               >
                 Amanah Rewards
@@ -98,7 +104,7 @@ export default function HomeClient({
             className="bg-white text-center py-3 rounded-xl font-semibold transition hover:bg-slate-50"
             style={{ borderWidth: 1, borderColor: '#b8b2a0', color: '#0A1F44' }}
           >
-            Cashback geschiedenis
+            Cashback transacties
           </Link>
           <Link
             href="/home/profile"

@@ -102,7 +102,7 @@ export default async function TransactionsPage() {
       <main className="max-w-md mx-auto px-4 py-6 pb-24">
         {all.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center">
-            <p className="text-sm text-slate-500">Nog geen geschiedenis.</p>
+            <p className="text-sm text-slate-500">Nog geen transacties.</p>
             <p className="text-xs text-slate-400 mt-1">
               Je inwisselingen en scan-acties verschijnen hier.
             </p>

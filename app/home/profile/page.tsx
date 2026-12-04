@@ -115,7 +115,7 @@ export default async function ProfilePage() {
               </p>
             </div>
             <div>
-              <p className="text-xs text-slate-500">Klant sinds</p>
+              <p className="text-xs text-slate-500">Rewards-lid sinds</p>
               <p className="text-sm" style={{ color: '#0A1F44' }}>
                 {new Date(profile.created_at).toLocaleDateString('nl-NL')}
               </p>

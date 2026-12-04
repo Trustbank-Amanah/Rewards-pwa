@@ -82,7 +82,7 @@ export default async function BankHistoryPage() {
               fontWeight: 700,
             }}
           >
-            Geschiedenis
+            Reward scans
           </span>
           <div className="w-16" />
         </div>
@@ -131,7 +131,7 @@ export default async function BankHistoryPage() {
                         {s.points_redeemed.toFixed(2)} pt
                       </p>
                     )}
-                    <span
+                    {/* <span
                       className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-medium ${
                         s.status === 'paid'
                           ? 'bg-green-100 text-green-800'
@@ -143,7 +143,7 @@ export default async function BankHistoryPage() {
                       }`}
                     >
                       {s.status.toUpperCase()}
-                    </span>
+                    </span> */}
                   </div>
                 </div>
               </li>

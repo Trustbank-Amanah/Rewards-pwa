@@ -73,13 +73,13 @@ export default function BankDashboardClient({ fullName, email }: Props) {
           >
             📷 Scan QR van klant
           </Link>
-          <Link
+          {/* <Link
             href="/bank/pending"
             className="block w-full bg-white py-4 rounded-xl font-semibold text-center transition hover:bg-slate-50"
             style={{ borderWidth: 1, borderColor: '#b8b2a0', color: '#0A1F44' }}
           >
             💰 Uitbetalingen
-          </Link>
+          </Link> */}
           <Link
             href="/bank/history"
             className="block w-full bg-white py-4 rounded-xl font-semibold text-center transition hover:bg-slate-50"

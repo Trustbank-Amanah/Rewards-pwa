@@ -85,7 +85,7 @@ export default function BankDashboardClient({ fullName, email }: Props) {
             className="block w-full bg-white py-4 rounded-xl font-semibold text-center transition hover:bg-slate-50"
             style={{ borderWidth: 1, borderColor: '#b8b2a0', color: '#0A1F44' }}
           >
-            📋 Scan geschiedenis
+            📋 Reward Scans
           </Link>
         </div>
 
